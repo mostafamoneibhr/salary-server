@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>تقرير الرواتب</title>
+<style>
+body{background:#0d1117;color:#e6edf3;font-family:sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;flex-direction:column;gap:16px;padding:20px;text-align:center}
+.spinner{width:40px;height:40px;border:3px solid #30363d;border-top-color:#58a6ff;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+h2{font-size:1rem;color:#8b949e}
+.err{color:#f85149;font-size:.9rem}
+</style>
+</head>
+<body>
+<div class="spinner" id="spinner"></div>
+<h2 id="msg">جاري تحميل التقرير...</h2>
+
+<script>
+var SHARE_SERVER = 'https://salary-server.up.railway.app';
+
+// Get report ID from URL: /report/abc123
+var pathParts = window.location.pathname.split('/');
+var reportId = pathParts[pathParts.length - 1];
+
+if(!reportId || reportId === 'report') {
+  document.getElementById('msg').textContent = 'رابط غير صحيح';
+  document.getElementById('spinner').style.display = 'none';
+} else {
+  fetch(SHARE_SERVER + '/api/report/' + reportId)
+    .then(function(r) {
+      if(!r.ok) throw new Error('التقرير غير موجود أو انتهت صلاحيته');
+      return r.json();
+    })
+    .then(function(data) {
+      document.getElementById('msg').textContent = 'تم التحميل، جاري عرض التقرير...';
+      // Store in sessionStorage and redirect to main app
+      sessionStorage.setItem('shared_report_data', JSON.stringify(data));
+      window.location.href = '/?shared=' + reportId;
+    })
+    .catch(function(err) {
+      document.getElementById('spinner').style.display = 'none';
+      document.getElementById('msg').className = 'err';
+      document.getElementById('msg').textContent = '❌ ' + err.message;
+    });
+}
+</script>
+</body>
+</html>
